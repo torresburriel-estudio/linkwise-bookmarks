@@ -48,7 +48,7 @@ This option depends on your server being able to connect to Linkwise. If it cann
 | `[linkwise per_page="50"]` | 50 bookmarks per page (30 by default) |
 | `[linkwise archive="0"]` | Without the month archive |
 
-On the full list, visitors can jump to any month in the archive, page through older bookmarks and click a tag to see only the bookmarks that have it. Those filtered and paged views are marked `noindex`, so search engines only index the main list.
+On the full list, visitors can jump to any month in the archive, page through older bookmarks and click a tag to see only the bookmarks that have it. The list updates in place, without reloading the page: the browser's back button works, results are announced to screen readers and, without JavaScript, the same links work as normal links. Those filtered and paged views are marked `noindex`, so search engines only index the main list.
 
 The widget lets you choose the title, the number of bookmarks and an optional link to the page with the full list.
 
@@ -68,6 +68,15 @@ add_theme_support( 'linkwise' );
 
 // Purge page caches when the list changes.
 add_action( 'linkwise_bookmarks_changed', 'my_purge_cache' );
+```
+
+When a visitor filters or pages the list, the plugin fires a `linkwise:updated` event on `document`, with the new page in `event.detail.doc`. Use it to refresh parts of your theme that depend on the list, such as a table of contents:
+
+```js
+document.addEventListener('linkwise:updated', function (e) {
+	var fresh = e.detail.doc.querySelector('.my-toc');
+	if (fresh) { document.querySelector('.my-toc').innerHTML = fresh.innerHTML; }
+});
 ```
 
 CSS classes: `.linkwise`, `.linkwise-archivo`, `.linkwise-filtro`, `.linkwise-paginas`, `.linkwise__mes`, `.linkwise__lista`, `.linkwise__enlace`, `.linkwise__titulo`, `.linkwise__meta`, `.linkwise__descripcion`, `.linkwise__etiquetas` and `.linkwise-widget`.

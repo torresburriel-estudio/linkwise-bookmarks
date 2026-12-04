@@ -3,7 +3,7 @@
  * Plugin Name:       Linkwise Bookmarks
  * Plugin URI:        https://github.com/torresburriel-estudio/linkwise-bookmarks
  * Description:       Show your public Linkwise bookmarks on your WordPress site: a full list with the [linkwise] shortcode and a widget with the latest ones. Reads your Linkwise RSS feed or receives updates pushed from Linkwise.
- * Version:           2.1.0
+ * Version:           2.2.0
  * Requires at least: 6.5
  * Requires PHP:      7.4
  * Author:            Daniel Torres Burriel
@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'LINKWISE_VERSION', '2.1.0' );
+define( 'LINKWISE_VERSION', '2.2.0' );
 define( 'LINKWISE_FILE', __FILE__ );
 define( 'LINKWISE_OPT_SETTINGS', 'linkwise_settings' );
 define( 'LINKWISE_OPT_DATA', 'linkwise_blog_copia' );   // Kept from 1.x so existing data survives the update.
@@ -441,6 +441,9 @@ function linkwise_shortcode( $atts ) {
 	linkwise_maybe_enqueue_style();
 
 	$limit    = (int) ( $atts['limit'] ? $atts['limit'] : $atts['numero'] );
+	if ( ! $limit ) {
+		wp_enqueue_script( 'linkwise', plugins_url( 'assets/linkwise.js', __FILE__ ), array(), LINKWISE_VERSION, array( 'in_footer' => true, 'strategy' => 'defer' ) );
+	}
 	$fixedtag = sanitize_text_field( $atts['tag'] );
 	$req      = $limit ? array( 'mes' => '', 'tag' => '', 'pag' => 1 ) : linkwise_request();
 	$tag      = $fixedtag ? $fixedtag : $req['tag'];
