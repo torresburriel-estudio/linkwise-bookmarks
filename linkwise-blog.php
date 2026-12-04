@@ -3,7 +3,7 @@
  * Plugin Name:       Linkwise Bookmarks
  * Plugin URI:        https://github.com/torresburriel-estudio/linkwise-bookmarks
  * Description:       Show your public Linkwise bookmarks on your WordPress site: a full list with the [linkwise] shortcode and a widget with the latest ones. Reads your Linkwise RSS feed or receives updates pushed from Linkwise.
- * Version:           2.0.2
+ * Version:           2.1.0
  * Requires at least: 6.5
  * Requires PHP:      7.4
  * Author:            Daniel Torres Burriel
@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'LINKWISE_VERSION', '2.0.2' );
+define( 'LINKWISE_VERSION', '2.1.0' );
 define( 'LINKWISE_FILE', __FILE__ );
 define( 'LINKWISE_OPT_SETTINGS', 'linkwise_settings' );
 define( 'LINKWISE_OPT_DATA', 'linkwise_blog_copia' );   // Kept from 1.x so existing data survives the update.
@@ -365,28 +365,189 @@ add_action(
  * ====================================================================== */
 
 /**
- * [linkwise limit="0" tag=""] Full list grouped by month.
+ * Current filters from the URL: lw_mes=YYYY-MM, lw_tag=tag, lw_pag=N.
+ *
+ * @return array{mes:string,tag:string,pag:int}
+ */
+function linkwise_request() {
+	// phpcs:disable WordPress.Security.NonceVerification.Recommended
+	$mes = isset( $_GET['lw_mes'] ) ? sanitize_text_field( wp_unslash( $_GET['lw_mes'] ) ) : '';
+	$tag = isset( $_GET['lw_tag'] ) ? sanitize_text_field( wp_unslash( $_GET['lw_tag'] ) ) : '';
+	$pag = isset( $_GET['lw_pag'] ) ? max( 1, (int) $_GET['lw_pag'] ) : 1;
+	// phpcs:enable
+	return array(
+		'mes' => preg_match( '/^\d{4}-\d{2}$/', $mes ) ? $mes : '',
+		'tag' => $tag,
+		'pag' => $pag,
+	);
+}
+
+/**
+ * URL of the current page with other filters.
+ *
+ * @param array $args lw_mes, lw_tag, lw_pag (null removes).
+ * @return string
+ */
+function linkwise_url( array $args ) {
+	$base = remove_query_arg( array( 'lw_mes', 'lw_tag', 'lw_pag' ) );
+	$args = array_filter(
+		$args,
+		function ( $v ) {
+			return null !== $v && '' !== $v && 1 !== $v;
+		}
+	);
+	return esc_url( add_query_arg( array_map( 'rawurlencode', $args ), $base ) . '#linkwise' );
+}
+
+/**
+ * Filtered and paged pages are not indexed: they repeat the main list.
+ */
+add_filter(
+	'wp_robots',
+	function ( $robots ) {
+		$r = linkwise_request();
+		if ( $r['mes'] || $r['tag'] || $r['pag'] > 1 ) {
+			$robots['noindex'] = true;
+			$robots['follow']  = true;
+		}
+		return $robots;
+	}
+);
+
+/**
+ * [linkwise] Full list grouped by month, paged, with a month archive and tag filters.
+ *
+ * Attributes:
+ *   per_page="30"  bookmarks per page.
+ *   archive="1"    show the month archive (0 to hide).
+ *   limit="0"      show only the latest N, without archive or pages.
+ *   tag=""         fixed tag filter.
  *
  * @param array $atts Attributes.
  * @return string
  */
 function linkwise_shortcode( $atts ) {
-	$atts  = shortcode_atts(
+	$atts = shortcode_atts(
 		array(
-			'limit'  => 0,
-			'numero' => 0, // 1.x name.
-			'tag'    => '',
+			'limit'    => 0,
+			'numero'   => 0, // 1.x name.
+			'tag'      => '',
+			'per_page' => 30,
+			'archive'  => 1,
 		),
 		$atts,
 		'linkwise'
 	);
-	$limit = (int) ( $atts['limit'] ? $atts['limit'] : $atts['numero'] );
-	$items = linkwise_get_bookmarks( $limit, sanitize_text_field( $atts['tag'] ) );
 	linkwise_maybe_enqueue_style();
+
+	$limit    = (int) ( $atts['limit'] ? $atts['limit'] : $atts['numero'] );
+	$fixedtag = sanitize_text_field( $atts['tag'] );
+	$req      = $limit ? array( 'mes' => '', 'tag' => '', 'pag' => 1 ) : linkwise_request();
+	$tag      = $fixedtag ? $fixedtag : $req['tag'];
+	$all      = linkwise_get_bookmarks( 0, $tag );
+
+	if ( $limit ) {
+		return linkwise_render_list( array_slice( $all, 0, $limit ), false );
+	}
+
+	// Month archive, from the whole list (or the tag).
+	$months = array();
+	foreach ( $all as $b ) {
+		$key            = wp_date( 'Y-m', $b['fecha'] );
+		$months[ $key ] = isset( $months[ $key ] ) ? $months[ $key ] + 1 : 1;
+	}
+
+	$items = $all;
+	if ( $req['mes'] ) {
+		$items = array_values(
+			array_filter(
+				$items,
+				function ( $b ) use ( $req ) {
+					return wp_date( 'Y-m', $b['fecha'] ) === $req['mes'];
+				}
+			)
+		);
+	}
+
+	$per   = max( 5, min( 200, (int) $atts['per_page'] ) );
+	$total = count( $items );
+	$pages = max( 1, (int) ceil( $total / $per ) );
+	$page  = min( $req['pag'], $pages );
+	$shown = array_slice( $items, ( $page - 1 ) * $per, $per );
+
+	$out = '<div class="linkwise" id="linkwise">';
+
+	// Archive.
+	if ( (int) $atts['archive'] && count( $months ) > 1 ) {
+		$out  .= '<nav class="linkwise-archivo" aria-label="' . esc_attr__( 'Bookmarks archive', 'linkwise-blog' ) . '">';
+		$out  .= '<p class="linkwise-archivo__titulo">' . esc_html__( 'Archive', 'linkwise-blog' ) . '</p>';
+		$years = array();
+		foreach ( $months as $ym => $n ) {
+			$years[ substr( $ym, 0, 4 ) ][ $ym ] = $n;
+		}
+		foreach ( $years as $y => $list ) {
+			$out .= '<div class="linkwise-archivo__ano"><span class="linkwise-archivo__y">' . esc_html( $y ) . '</span><ul>';
+			foreach ( $list as $ym => $n ) {
+				$ts      = strtotime( $ym . '-15 12:00:00' );
+				$current = $ym === $req['mes'];
+				/* translators: month name for the archive, see https://www.php.net/date */
+				$label = wp_date( __( 'F', 'linkwise-blog' ), $ts );
+				$out  .= '<li><a href="' . linkwise_url( array( 'lw_mes' => $current ? null : $ym, 'lw_tag' => $fixedtag ? null : $req['tag'] ) ) . '"' . ( $current ? ' aria-current="page"' : '' ) . '>' . esc_html( $label ) . ' <span class="linkwise-archivo__n">' . (int) $n . '</span></a></li>';
+			}
+			$out .= '</ul></div>';
+		}
+		$out .= '</nav>';
+	}
+
+	// Active filters.
+	if ( $req['mes'] || ( $req['tag'] && ! $fixedtag ) ) {
+		$parts = array();
+		if ( $req['mes'] ) {
+			/* translators: date format for the month headings, see https://www.php.net/date */
+			$parts[] = wp_date( __( 'F Y', 'linkwise-blog' ), strtotime( $req['mes'] . '-15 12:00:00' ) );
+		}
+		if ( $req['tag'] && ! $fixedtag ) {
+			/* translators: %s: tag */
+			$parts[] = sprintf( __( 'tagged «%s»', 'linkwise-blog' ), $req['tag'] );
+		}
+		$out .= '<p class="linkwise-filtro">';
+		/* translators: 1: number of bookmarks, 2: filters */
+		$out .= esc_html( sprintf( _n( '%1$d bookmark · %2$s', '%1$d bookmarks · %2$s', $total, 'linkwise-blog' ), $total, implode( ', ', $parts ) ) );
+		$out .= ' <a href="' . linkwise_url( array() ) . '">' . esc_html__( 'Show all', 'linkwise-blog' ) . '</a></p>';
+	}
+
+	$out .= linkwise_render_list( $shown, ! $fixedtag, $req );
+
+	// Pagination.
+	if ( $pages > 1 ) {
+		$keep = array(
+			'lw_mes' => $req['mes'] ? $req['mes'] : null,
+			'lw_tag' => ( $req['tag'] && ! $fixedtag ) ? $req['tag'] : null,
+		);
+		$out .= '<nav class="linkwise-paginas" aria-label="' . esc_attr__( 'Bookmarks pages', 'linkwise-blog' ) . '">';
+		$out .= $page > 1 ? '<a class="linkwise-paginas__ant" rel="prev" href="' . linkwise_url( $keep + array( 'lw_pag' => $page - 1 ) ) . '">← ' . esc_html__( 'Newer', 'linkwise-blog' ) . '</a>' : '<span></span>';
+		/* translators: 1: current page, 2: total pages */
+		$out .= '<span class="linkwise-paginas__actual">' . esc_html( sprintf( __( 'Page %1$d of %2$d', 'linkwise-blog' ), $page, $pages ) ) . '</span>';
+		$out .= $page < $pages ? '<a class="linkwise-paginas__sig" rel="next" href="' . linkwise_url( $keep + array( 'lw_pag' => $page + 1 ) ) . '">' . esc_html__( 'Older', 'linkwise-blog' ) . ' →</a>' : '<span></span>';
+		$out .= '</nav>';
+	}
+
+	return $out . '</div>';
+}
+
+/**
+ * List of bookmarks grouped by month.
+ *
+ * @param array $items     Bookmarks.
+ * @param bool  $tag_links Make tags links that filter the list.
+ * @param array $req       Current filters.
+ * @return string
+ */
+function linkwise_render_list( array $items, $tag_links, array $req = array() ) {
 	if ( ! $items ) {
 		return '<p class="linkwise linkwise--vacio">' . esc_html__( 'No bookmarks to show yet.', 'linkwise-blog' ) . '</p>';
 	}
-	$out   = '<div class="linkwise">';
+	$out   = '';
 	$month = '';
 	foreach ( $items as $b ) {
 		/* translators: date format for the month headings, see https://www.php.net/date */
@@ -403,12 +564,15 @@ function linkwise_shortcode( $atts ) {
 			$out .= '<p class="linkwise__descripcion">' . esc_html( $b['descripcion'] ) . '</p>';
 		}
 		if ( $b['etiquetas'] ) {
-			$out .= '<p class="linkwise__etiquetas">' . esc_html( implode( ' · ', $b['etiquetas'] ) ) . '</p>';
+			$tags = array();
+			foreach ( $b['etiquetas'] as $t ) {
+				$tags[] = $tag_links ? '<a rel="nofollow" href="' . linkwise_url( array( 'lw_tag' => $t ) ) . '">' . esc_html( $t ) . '</a>' : esc_html( $t );
+			}
+			$out .= '<p class="linkwise__etiquetas">' . implode( ' · ', $tags ) . '</p>';
 		}
 		$out .= '</li>';
 	}
-	$out .= '</ul></div>';
-	return $out;
+	return $out . '</ul>';
 }
 add_shortcode( 'linkwise', 'linkwise_shortcode' );
 
@@ -423,7 +587,7 @@ function linkwise_maybe_enqueue_style() {
 	wp_enqueue_style( 'linkwise' );
 	wp_add_inline_style(
 		'linkwise',
-		'.linkwise__lista,.linkwise-widget ul{list-style:none;margin:0;padding:0}.linkwise__enlace{padding:1em 0;border-bottom:1px solid rgba(0,0,0,.1)}.linkwise__titulo{font-weight:700}.linkwise__meta,.linkwise__etiquetas,.linkwise-widget small{display:block;font-size:.85em;opacity:.7}.linkwise__descripcion{margin:.4em 0 0}.linkwise-widget li{margin:0 0 .8em}'
+		'.linkwise__lista,.linkwise-widget ul{list-style:none;margin:0;padding:0}.linkwise__enlace{padding:1em 0;border-bottom:1px solid rgba(0,0,0,.1)}.linkwise__titulo{font-weight:700}.linkwise__meta,.linkwise__etiquetas,.linkwise-widget small{display:block;font-size:.85em;opacity:.7}.linkwise__descripcion{margin:.4em 0 0}.linkwise-widget li{margin:0 0 .8em}.linkwise-archivo{margin:0 0 2em}.linkwise-archivo__ano{display:flex;gap:.8em;align-items:baseline;flex-wrap:wrap;margin:.3em 0}.linkwise-archivo__y{font-weight:700}.linkwise-archivo ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.3em .9em}.linkwise-archivo [aria-current]{font-weight:700}.linkwise-archivo__n{opacity:.6;font-size:.85em}.linkwise-filtro{padding:.6em .9em;background:rgba(0,0,0,.05)}.linkwise-paginas{display:flex;justify-content:space-between;align-items:center;gap:1em;margin:2em 0 0;padding-top:1em;border-top:1px solid rgba(0,0,0,.15)}'
 	);
 }
 

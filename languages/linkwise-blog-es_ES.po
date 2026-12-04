@@ -1,7 +1,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Linkwise Bookmarks 2.0.0\n"
+"Project-Id-Version: Linkwise Bookmarks 2.1.0\n"
 "Language: es_ES\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -143,3 +143,35 @@ msgid "%d bookmark stored"
 msgid_plural "%d bookmarks stored"
 msgstr[0] "%d enlace guardado"
 msgstr[1] "%d enlaces guardados"
+
+msgid "Bookmarks archive"
+msgstr "Archivo de enlaces"
+
+msgid "Archive"
+msgstr "Archivo"
+
+msgid "F"
+msgstr "F"
+
+msgid "tagged «%s»"
+msgstr "con la etiqueta «%s»"
+
+msgid "Show all"
+msgstr "Ver todos"
+
+msgid "Bookmarks pages"
+msgstr "Páginas de enlaces"
+
+msgid "Newer"
+msgstr "Más recientes"
+
+msgid "Page %1$d of %2$d"
+msgstr "Página %1$d de %2$d"
+
+msgid "Older"
+msgstr "Más antiguos"
+
+msgid "%1$d bookmark · %2$s"
+msgid_plural "%1$d bookmarks · %2$s"
+msgstr[0] "%1$d enlace · %2$s"
+msgstr[1] "%1$d enlaces · %2$s"

@@ -4,7 +4,7 @@ Tags: bookmarks, links, linkblog, rss, widget
 Requires at least: 6.5
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 2.0.2
+Stable tag: 2.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -30,6 +30,8 @@ The plugin always keeps the last good copy, so your page never goes empty if Lin
 * `[linkwise]` all public bookmarks
 * `[linkwise limit="20"]` the latest 20
 * `[linkwise tag="ai"]` only bookmarks with that tag
+* `[linkwise per_page="50"]` 50 bookmarks per page (30 by default)
+* `[linkwise archive="0"]` without the month archive
 
 = For theme developers =
 
@@ -59,6 +61,11 @@ The key only allows Linkwise to replace the list of public bookmarks on your sit
 This plugin connects to Linkwise (by default https://linkwise.torresburriel.com) to read the public RSS feed of the username you set. It sends no data about your site or your visitors. When you use the push option, Linkwise sends your public bookmarks to your site. Linkwise terms: https://linkwise.torresburriel.com/terms. Privacy policy: https://linkwise.torresburriel.com/privacy.
 
 == Changelog ==
+
+= 2.1.0 =
+* The full list is paged (30 per page by default) and has a month archive.
+* Tags filter the list. Filtered and paged pages are not indexed by search engines.
+* New shortcode attributes: per_page and archive.
 
 = 2.0.2 =
 * Connection test through the deliveries address: POST /wp-json/linkwise/v1/bookmarks with {"test":true}. Some hosting firewalls block /ping.
