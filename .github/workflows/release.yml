@@ -1,9 +1,13 @@
 name: Release
 
-# Publishing a tag like v2.0.2 builds linkwise-blog.zip and attaches it to a GitHub release.
+# When the version in linkwise-blog.php changes on main, this builds linkwise-blog.zip
+# and publishes a GitHub release vX.Y.Z with it. Pushing a tag vX.Y.Z works too.
 on:
   push:
+    branches: [main]
+    paths: ['linkwise-blog.php', 'readme.txt', '.github/workflows/release.yml']
     tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -14,16 +18,32 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check the version matches the tag
+      - name: Read the version
+        id: version
         run: |
-          TAG="${GITHUB_REF_NAME#v}"
-          grep -q "Version:           $TAG" linkwise-blog.php || { echo "linkwise-blog.php is not version $TAG"; exit 1; }
-          grep -q "Stable tag: $TAG" readme.txt || { echo "readme.txt is not version $TAG"; exit 1; }
+          V=$(grep -m1 -oP 'Version:\s+\K[0-9][0-9.]*' linkwise-blog.php)
+          grep -q "define( 'LINKWISE_VERSION', '$V' );" linkwise-blog.php || { echo "LINKWISE_VERSION is not $V"; exit 1; }
+          grep -q "Stable tag: $V" readme.txt || { echo "readme.txt Stable tag is not $V"; exit 1; }
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" != "v$V" ]]; then echo "Tag $GITHUB_REF_NAME does not match version $V"; exit 1; fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+
+      - name: Skip if this version is already released
+        id: exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "v${{ steps.version.outputs.version }}" >/dev/null 2>&1; then echo "yes=true" >> "$GITHUB_OUTPUT"; else echo "yes=false" >> "$GITHUB_OUTPUT"; fi
 
       - name: Build the plugin zip
+        if: steps.exists.outputs.yes == 'false'
         run: git archive --format=zip --prefix=linkwise-blog/ -o linkwise-blog.zip HEAD
 
       - name: Publish the release
+        if: steps.exists.outputs.yes == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" linkwise-blog.zip --title "Linkwise Bookmarks $GITHUB_REF_NAME" --generate-notes
+        run: |
+          gh release create "v${{ steps.version.outputs.version }}" linkwise-blog.zip \
+            --target "$GITHUB_SHA" \
+            --title "Linkwise Bookmarks ${{ steps.version.outputs.version }}" \
+            --generate-notes

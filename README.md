@@ -115,8 +115,8 @@ The plugin connects to Linkwise only to read the public RSS feed of the username
 ## Releasing a new version
 
 1. Change the version in `linkwise-blog.php` (header and `LINKWISE_VERSION`) and in `readme.txt` (`Stable tag` and changelog).
-2. Commit, then create and push a tag: `git tag v2.0.3 && git push origin v2.0.3`.
-3. The [Release workflow](.github/workflows/release.yml) builds `linkwise-blog.zip` and publishes it.
+2. Commit and push to `main`.
+3. The [Release workflow](.github/workflows/release.yml) sees the new version, builds `linkwise-blog.zip` and publishes the release `vX.Y.Z`. If that version is already released, it does nothing.
 
 ## License
 
