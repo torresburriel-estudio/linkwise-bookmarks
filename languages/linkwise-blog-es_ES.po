@@ -1,0 +1,145 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Linkwise Bookmarks 2.0.0\n"
+"Language: es_ES\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Domain: linkwise-blog\n"
+
+msgid "All bookmarks"
+msgstr "Todos los enlaces"
+
+msgid "Bookmarks"
+msgstr "Enlaces"
+
+msgid "Create a new key? The current one will stop working."
+msgstr "¿Crear una clave nueva? La actual dejará de funcionar."
+
+msgid "F Y"
+msgstr "F \\d\\e Y"
+
+msgid "Full list grouped by month on any page or post:"
+msgstr "Lista completa, agrupada por meses, en cualquier página o entrada:"
+
+msgid "How bookmarks arrive"
+msgstr "Cómo llegan los enlaces"
+
+msgid "Key for Linkwise"
+msgstr "Clave para Linkwise"
+
+msgid "Last RSS error: %1$s, %2$s. The last good copy is still shown."
+msgstr ""
+"Último error del RSS: %1$s, %2$s. Se sigue mostrando la última copia buena."
+
+msgid "Last update: %1$s (%2$s)"
+msgstr "Última actualización: %1$s (%2$s)"
+
+msgid ""
+"Latest bookmarks in a sidebar: Appearance › Widgets › «Linkwise: latest "
+"bookmarks»."
+msgstr ""
+"Los últimos enlaces en una barra lateral: Apariencia › Widgets › «Linkwise: "
+"últimos enlaces»."
+
+msgid "Link to the full list (optional):"
+msgstr "Enlace a la lista completa (opcional):"
+
+msgid "Linkwise address"
+msgstr "Dirección de Linkwise"
+
+msgid "Linkwise sends them when they change (recommended)"
+msgstr "Linkwise los envía cuando cambian (recomendado)"
+
+msgid "Linkwise username"
+msgstr "Usuario de Linkwise"
+
+msgid "Linkwise: latest bookmarks"
+msgstr "Linkwise: últimos enlaces"
+
+msgid "M j"
+msgstr "j M"
+
+msgid "New key"
+msgstr "Clave nueva"
+
+msgid "New key created. Paste it in Linkwise, the old one no longer works."
+msgstr "Clave nueva creada. Pégala en Linkwise: la anterior ya no funciona."
+
+msgid "No bookmarks to show yet."
+msgstr "Todavía no hay enlaces que mostrar."
+
+msgid "Number of bookmarks:"
+msgstr "Número de enlaces:"
+
+msgid "Profile page"
+msgstr "Página de perfil"
+
+msgid "Pushed from Linkwise"
+msgstr "Enviados desde Linkwise"
+
+msgid ""
+"Pushing is instant and also works when your hosting cannot reach Linkwise. "
+"In Linkwise, open Settings › Connect to WordPress and paste the address and "
+"the key below."
+msgstr ""
+"El envío es inmediato y funciona aunque tu hosting no consiga conectar con "
+"Linkwise. En Linkwise, abre Ajustes › Conectar con WordPress y pega ahí la "
+"dirección y la clave de abajo."
+
+msgid "RSS feed"
+msgstr "RSS"
+
+msgid "Read my RSS feed every hour"
+msgstr "Leer mi RSS cada hora"
+
+msgid "Save and update now"
+msgstr "Guardar y actualizar ahora"
+
+msgid "Saved. The RSS feed could not be read from this server: %s"
+msgstr "Guardado. Este servidor no ha podido leer el RSS: %s"
+
+msgid "Set your Linkwise username first."
+msgstr "Primero indica tu usuario de Linkwise."
+
+msgid "Settings"
+msgstr "Ajustes"
+
+msgid "Showing your bookmarks"
+msgstr "Cómo mostrar tus enlaces"
+
+msgid "Status"
+msgstr "Estado"
+
+msgid "Title:"
+msgstr "Título:"
+
+msgid "Your latest public Linkwise bookmarks."
+msgstr "Tus últimos enlaces públicos de Linkwise."
+
+msgid "Your site address"
+msgstr "Dirección de tu web"
+
+msgid "Your site receives updates from Linkwise, so this is not a problem."
+msgstr "Tu web recibe los envíos de Linkwise, así que no es un problema."
+
+msgid ""
+"Show your public Linkwise bookmarks on your WordPress site: a full list with"
+" the [linkwise] shortcode and a widget with the latest ones. Reads your "
+"Linkwise RSS feed or receives updates pushed from Linkwise."
+msgstr ""
+"Muestra en tu web los enlaces públicos que guardas en Linkwise: la lista "
+"completa con el código corto [linkwise] y un widget con los últimos. Lee tu "
+"RSS de Linkwise o recibe los envíos que hace Linkwise."
+
+msgid "Saved. %d bookmark read from the RSS feed."
+msgid_plural "Saved. %d bookmarks read from the RSS feed."
+msgstr[0] "Guardado. %d enlace leído del RSS."
+msgstr[1] "Guardado. %d enlaces leídos del RSS."
+
+msgid "%d bookmark stored"
+msgid_plural "%d bookmarks stored"
+msgstr[0] "%d enlace guardado"
+msgstr[1] "%d enlaces guardados"

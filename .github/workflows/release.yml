@@ -1,0 +1,29 @@
+name: Release
+
+# Publishing a tag like v2.0.2 builds linkwise-blog.zip and attaches it to a GitHub release.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the version matches the tag
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          grep -q "Version:           $TAG" linkwise-blog.php || { echo "linkwise-blog.php is not version $TAG"; exit 1; }
+          grep -q "Stable tag: $TAG" readme.txt || { echo "readme.txt is not version $TAG"; exit 1; }
+
+      - name: Build the plugin zip
+        run: git archive --format=zip --prefix=linkwise-blog/ -o linkwise-blog.zip HEAD
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" linkwise-blog.zip --title "Linkwise Bookmarks $GITHUB_REF_NAME" --generate-notes
